@@ -168,6 +168,15 @@ export async function refreshOAuthToken(params: {
   return await res.json() as { access_token: string; refresh_token?: string; expires_in: number };
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 /**
  * Start a local HTTP server to receive the OAuth authorization code callback.
  */
@@ -195,8 +204,9 @@ export function startCallbackServer(): Promise<{
 
         if (error) {
           const desc = url.searchParams.get('error_description') ?? error;
+          const safeDesc = escapeHtml(desc);
           res.writeHead(200, { 'Content-Type': 'text/html' });
-          res.end(`<html><body><h2>Authentication failed</h2><p>${desc}</p><p>You can close this window.</p></body></html>`);
+          res.end(`<html><body><h2>Authentication failed</h2><p>${safeDesc}</p><p>You can close this window.</p></body></html>`);
           rejectResult!(new Error(desc));
           return;
         }
